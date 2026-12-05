@@ -1,0 +1,9 @@
+name = "hablemos-tutor"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Your GitHub Pages ORIGIN only: no path, no trailing slash. Comma-separate to allow more than one.
+# Example: https://yourname.github.io
+ALLOWED_ORIGIN = "https://YOURNAME.github.io"
+MODEL = "claude-sonnet-5-5"

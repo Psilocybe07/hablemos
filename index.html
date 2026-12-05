@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hablemos – Spanish, one phrase at a time</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#fbf6ee;--card:#fff;--ink:#2a211c;--mute:#7a6c62;--line:#eadfd0;--accent:#c4472f;--accent-ink:#fff;--soft:#f6e6dc;--good:#2f7d57;--goodbg:#e3f3ea;--info:#2b5f9e;--infobg:#e4eefa;--warn:#9a6a12;--warnbg:#fbf0d4;--c0:#c4472f;--c1:#2b5f9e;--c2:#2f7d57;--c3:#8a4fa0;--c4:#b57614}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1613;--card:#26201b;--ink:#f3ebe3;--mute:#a89a8d;--line:#3a312a;--accent:#e8694f;--accent-ink:#1a1613;--soft:#3a2a23;--good:#6fcf9b;--goodbg:#1f3328;--info:#8fb8ee;--infobg:#1d2b3f;--warn:#e8bd5f;--warnbg:#3a2f14;--c0:#e8694f;--c1:#8fb8ee;--c2:#6fcf9b;--c3:#c79be0;--c4:#e8bd5f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 80px}
+header{padding:8px 0 16px}
+header h1{font-size:34px;letter-spacing:-.5px}
+header h1 span{color:var(--accent)}
+header p{margin:4px 0 0;color:var(--mute)}
+.stats{display:flex;gap:10px;margin:16px 0 4px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:700 24px Fraunces,serif}
+.stat small{color:var(--mute);font-size:12px}
+nav{display:flex;gap:6px;margin:16px 0;background:var(--soft);padding:5px;border-radius:14px}
+nav button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:10px;font-weight:600;color:var(--mute)}
+nav button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+</style>
+<div class="wrap">
+<header>
+  <h1>Habl<span>emos</span></h1>
+  <p>Hear it. Understand it. Say it back. One phrase at a time.</p>
+  <div class="stats" aria-label="Your progress">
+    <div class="stat"><b id="sPhrases">0</b><small>phrases heard</small></div>
+    <div class="stat"><b id="sPatterns">0</b><small>patterns spotted</small></div>
+    <div class="stat"><b id="sTimes">0</b><small>total listens</small></div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" id="tab-listen" aria-selected="true" data-v="listen">Listen</button>
+    <button role="tab" id="tab-phrases" aria-selected="false" data-v="phrases">My phrases</button>
+    <button role="tab" id="tab-patterns" aria-selected="false" data-v="patterns">Patterns</button>
+  </nav>
+</header>
+
+<main>
+<section id="v-listen">
+<style>
+.capture{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:center}
+.mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:38px;box-shadow:0 6px 18px rgba(196,71,47,.35);transition:transform .15s}
+.mic:active{transform:scale(.95)}
+.mic.on{animation:pulse 1.3s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(196,71,47,.55)}100%{box-shadow:0 0 0 26px rgba(196,71,47,0)}}
+.mstate{margin:10px 0 12px;color:var(--mute);min-height:22px}
+textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);font:500 18px/1.4 Fraunces,serif;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary.nudge{animation:nudge 1.6s 3}
+@keyframes nudge{50%{transform:scale(1.06)}}
+.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.nomic .mic,.nomic .mstate-live{display:none}
+.nomic-msg{display:none;color:var(--mute);margin-bottom:10px}
+.nomic .nomic-msg{display:block}
+.hidden{display:none!important}
+</style>
+  <div class="capture" id="capture">
+    <div class="nomic-msg">Voice capture isn't available in this browser, so type or paste what you heard below.</div>
+    <button class="mic" id="mic" aria-label="Start listening">🎙</button>
+    <div class="mstate" id="mstate" aria-live="polite">Tap the mic while your fiancé speaks Spanish</div>
+    <textarea id="ta" placeholder="What you heard appears here. You can also type it, and fix anything the mic got wrong." aria-label="Spanish phrase"></textarea>
+    <div class="row"><button class="btn primary" id="explain">Explain it</button><button class="btn" id="clear">Clear</button></div>
+    <div class="note">Voice capture can mishear Spanish. Check the words, fix any slips, then tap Explain it.</div>
+  </div>
+  <div id="result"></div>
+</section>
+
+<section id="v-phrases" class="hidden">
+<style>
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:12px}
+.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.item .t{flex:1;min-width:0}
+.item .es{font:600 17px Fraunces,serif}
+.item .en{color:var(--mute);font-size:14px}
+.badge{background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-weight:600;font-size:13px;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.group h3{font-size:18px}
+.group .formula{font:500 14px ui-monospace,monospace;color:var(--info);background:var(--infobg);display:inline-block;padding:2px 8px;border-radius:6px;margin:6px 0}
+.group ul{margin:8px 0 0;padding:0;list-style:none}
+.group li button{border:0;background:none;padding:6px 0;text-align:left;width:100%}
+.group li .en{color:var(--mute);font-size:14px}
+</style>
+  <div class="row" style="justify-content:flex-start;margin:0 0 12px"><button class="btn" id="backup">⬇ Back up</button><button class="btn" id="restore">⬆ Restore</button><input type="file" id="restoreFile" accept="application/json" class="hidden"></div>
+  <input class="search" id="search" type="search" placeholder="Search your phrases" aria-label="Search phrases">
+  <div id="plist"></div>
+</section>
+
+<section id="v-patterns" class="hidden"><div id="patlist"></div></section>
+</main>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
+.banner{border-radius:12px;padding:10px 14px;margin-top:16px;font-size:15px}
+.banner+.banner{margin-top:8px}
+.b-good{background:var(--goodbg);color:var(--good)}
+.b-info{background:var(--infobg);color:var(--info)}
+.b-warn{background:var(--warnbg);color:var(--warn)}
+.spanish{font:700 28px/1.25 Fraunces,serif}
+.english{font-size:19px;margin-top:4px}
+.literal{color:var(--mute);font-size:14px;margin-top:6px}
+.sec{margin-top:20px}
+.sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-family:Inter,sans-serif;font-weight:600;margin-bottom:8px}
+.spk{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;margin-right:6px}
+.no-tts .spk{display:none}
+.chunks{display:flex;flex-wrap:wrap;gap:8px}
+.chunk{border:1px solid var(--line);border-left:4px solid var(--c0);border-radius:10px;padding:6px 10px;background:var(--bg)}
+.chunk[data-c="1"]{border-left-color:var(--c1)}.chunk[data-c="2"]{border-left-color:var(--c2)}.chunk[data-c="3"]{border-left-color:var(--c3)}.chunk[data-c="4"]{border-left-color:var(--c4)}
+.chunk b{font:600 17px Fraunces,serif;display:block}
+.chunk .role{font-size:12px;color:var(--mute)}
+.chunk .gl{font-size:14px}
+.pat{background:var(--soft);border-radius:14px;padding:14px}
+.pat .name{font:700 18px Fraunces,serif}
+.pat .formula{font:500 14px ui-monospace,monospace;color:var(--info);background:var(--infobg);display:inline-block;padding:2px 8px;border-radius:6px;margin:6px 0}
+.ex{margin-top:6px;font-size:15px}.ex span{color:var(--mute)}
+.vocab{display:flex;flex-wrap:wrap;gap:6px}
+.vocab span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px}
+.reply{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.reply .es{font:600 19px Fraunces,serif}
+.reply .en{color:var(--mute);font-size:14px}
+.reply .why{font-size:13px;color:var(--mute);margin-top:2px}
+.reply .fb{margin-top:8px;font-size:14px;border-radius:8px;padding:6px 10px}
+.reply .fb:empty{display:none}
+.tip{background:var(--goodbg);color:var(--good);border-radius:14px;padding:12px 14px;margin-top:20px}
+.spin{text-align:center;color:var(--mute);padding:28px}
+.err{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin-top:16px}
+.small{font-size:13px;color:var(--mute);background:none;border:0;text-decoration:underline;margin-top:14px;padding:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw}
+</style>
+
+<script>
+(function(){
+"use strict";
+/* >>> After deploying the worker (see README), paste its URL here <<< */
+const WORKER_URL="";
+const $=s=>document.querySelector(s);
+function h(tag,props,...kids){const e=document.createElement(tag);if(props)for(const[k,v]of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();}
+function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 'p'+(4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
+const arr=x=>Array.isArray(x)?x:[];
+const str=x=>typeof x==='string'?x:(x==null?'':String(x));
+let toastT;function toast(m){const old=$('.toast');if(old)old.remove();const t=h('div',{class:'toast',role:'status'},m);document.body.append(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3500);}
+
+/* ---------- browser-native speech, storage, tutor ---------- */
+let dict=null,tts=null,sample=null;
+const phrases=new Map();
+const LS='hablemos.v1';
+document.body.classList.add('no-tts');
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]');}catch(e){return[];}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify([...phrases.values()]));}catch(e){toast('Could not save on this device. Is private browsing on?');}}
+function persist(){lsSave();}
+function unpersist(){lsSave();}
+
+function makeDictation(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,hp=()=>{},hf=()=>{},hs=()=>{};
+  return{
+    onPartial:f=>{hp=f;},onFinal:f=>{hf=f;},onState:f=>{hs=f;},
+    start(){return new Promise((res,rej)=>{
+      try{rec=new SR();rec.lang='es-ES';rec.continuous=true;rec.interimResults=true;
+        rec.onstart=()=>hs({state:'listening'});
+        rec.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)hf({text:r[0].transcript});else interim+=r[0].transcript;}hp({text:interim});};
+        rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')window.dispatchEvent(new Event('mic-denied'));};
+        rec.onend=()=>{rec=null;hs({state:'idle',reason:'ended'});};
+        rec.start();res();}catch(e){rej(e);}
+    });},
+    stop(){try{if(rec)rec.stop();}catch(e){}return Promise.resolve();}
+  };
+}
+function makeTTS(){
+  if(!('speechSynthesis' in window))return null;
+  return{speak(text,o){return new Promise((res,rej)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='es-ES';u.rate=(o&&o.rate)||1;const v=speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;u.onend=res;u.onerror=rej;speechSynthesis.speak(u);});}};
+}
+async function callTutor(text){
+  const known=[...new Set([...phrases.values()].map(p=>p.pattern).filter(Boolean))].slice(0,60);
+  let r;
+  try{r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,known})});}
+  catch(e){throw{code:'network'};}
+  if(r.status===429)throw{code:'rate_limited'};
+  if(!r.ok)throw{code:'server'};
+  return r.json();
+}
+
+async function init(){
+  dict=makeDictation();tts=makeTTS();
+  if(WORKER_URL)sample={json:()=>null};
+  if(tts)document.body.classList.remove('no-tts');
+  if(!dict)$('#capture').classList.add('nomic');
+  if(!sample){$('#explain').disabled=true;toast('Setup needed: add your worker URL (see README).');}
+  if(dict)wireDictation();
+  window.addEventListener('mic-denied',()=>{$('#capture').classList.add('nomic');toast('Microphone is blocked. Allow it in your browser settings, or type the phrase.');});
+  lsLoad().forEach(v=>{if(v&&v.id)phrases.set(v.id,v);});
+  refresh();
+}
+
+/* ---------- views ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.v)));
+function showView(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));['listen','phrases','patterns'].forEach(n=>$('#v-'+n).classList.toggle('hidden',n!==v));if(v==='phrases')renderPhrases();if(v==='patterns')renderPatterns();}
+function patternGroups(){const g=new Map();phrases.forEach(p=>{if(!p.patternNorm)return;let x=g.get(p.patternNorm);if(!x){x={name:p.pattern,formula:p.formula,explain:p.explain,items:[]};g.set(p.patternNorm,x);}x.items.push(p);});return g;}
+function refresh(){let times=0;phrases.forEach(p=>times+=p.count||1);$('#sPhrases').textContent=phrases.size;$('#sTimes').textContent=times;let n=0;patternGroups().forEach(g=>{if(g.items.length>=2)n++;});$('#sPatterns').textContent=n;if(!$('#v-phrases').classList.contains('hidden'))renderPhrases();if(!$('#v-patterns').classList.contains('hidden'))renderPatterns();}
+
+function renderPhrases(){
+  const q=norm($('#search').value);const box=$('#plist');box.replaceChildren();
+  const list=[...phrases.values()].filter(p=>!q||norm(p.es).includes(q)||norm(p.en).includes(q)).sort((a,b)=>(b.last||0)-(a.last||0));
+  if(!list.length){box.append(h('div',{class:'empty'},phrases.size?'Nothing matches that search.':'Phrases you hear will collect here, so you can see how far you have come.'));return;}
+  list.forEach(p=>box.append(h('button',{class:'item',onclick:()=>{showView('listen');showResult(p,{});window.scrollTo({top:$('#result').offsetTop-20,behavior:'smooth'});}},h('div',{class:'t'},h('div',{class:'es'},p.es),h('div',{class:'en'},p.en)),h('span',{class:'badge'},'×'+(p.count||1)))));
+}
+$('#search').addEventListener('input',renderPhrases);
+$('#backup').addEventListener('click',()=>{const blob=new Blob([JSON.stringify([...phrases.values()],null,1)],{type:'application/json'});const a=h('a',{href:URL.createObjectURL(blob),download:'hablemos-backup.json'});document.body.append(a);a.click();a.remove();});
+$('#restore').addEventListener('click',()=>$('#restoreFile').click());
+$('#restoreFile').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());let n=0;arr(data).forEach(v=>{if(v&&v.id&&v.es){const o=phrases.get(v.id);if(!o||(v.last||0)>(o.last||0)){phrases.set(v.id,v);n++;}}});lsSave();refresh();toast('Restored '+n+' phrase'+(n===1?'':'s')+'.');}catch(e){toast('That file did not look like a Hablemos backup.');}ev.target.value='';});
+function renderPatterns(){
+  const box=$('#patlist');box.replaceChildren();
+  const gs=[...patternGroups().values()].sort((a,b)=>b.items.length-a.items.length);
+  if(!gs.length){box.append(h('div',{class:'empty'},'As you hear more phrases, the grammar patterns behind them show up here.'));return;}
+  gs.forEach(g=>box.append(h('div',{class:'group'},h('div',{style:'display:flex;justify-content:space-between;gap:8px;align-items:center'},h('h3',null,g.name),h('span',{class:'badge'},g.items.length+(g.items.length===1?' phrase':' phrases'))),g.formula?h('div',{class:'formula'},g.formula):null,g.explain?h('div',{style:'font-size:14px;color:var(--mute)'},g.explain):null,h('ul',null,g.items.sort((a,b)=>(b.last||0)-(a.last||0)).map(p=>h('li',null,h('button',{onclick:()=>{showView('listen');showResult(p,{});window.scrollTo({top:$('#result').offsetTop-20,behavior:'smooth'});}},h('div',null,p.es),h('div',{class:'en'},p.en))))))));
+}
+
+/* ---------- dictation ---------- */
+let dstate='idle',mode=null,finalBuf='',partial='',practice=null;
+const ta=$('#ta'),mic=$('#mic'),mstate=$('#mstate');
+function setMicUI(){const on=dstate==='listening';mic.classList.toggle('on',on&&mode==='listen');mic.textContent=on&&mode==='listen'?'⏹':'🎙';mic.setAttribute('aria-label',on?'Stop listening':'Start listening');mstate.textContent=on&&mode==='listen'?'Listening… tap to stop':(ta.value.trim()?'Check the words, then tap Explain it':'Tap the mic while your fiancé speaks Spanish');}
+function wireDictation(){
+  dict.onPartial(({text})=>{partial=text||'';if(mode==='listen')ta.value=(finalBuf+(partial?' '+partial:'')).trim();});
+  dict.onFinal(({text})=>{const t=(text||'').trim();if(!t)return;partial='';if(mode==='listen'){finalBuf=(finalBuf+' '+t).trim();ta.value=finalBuf;}else if(mode==='practice'&&practice){practice.buf=(practice.buf+' '+t).trim();}});
+  dict.onState(({state})=>{const was=dstate;dstate=state;if(state==='listening')return setMicUI();if(was==='listening'){if(mode==='listen'){setMicUI();if(ta.value.trim())$('#explain').classList.add('nudge');}else if(mode==='practice'&&practice){finishPractice();}}setMicUI();});
+}
+mic.addEventListener('click',()=>{
+  if(!dict)return;
+  if(dstate==='listening'){dict.stop().catch(()=>{});return;}
+  mode='listen';finalBuf='';partial='';ta.value='';$('#explain').classList.remove('nudge');
+  dict.start().catch(e=>{if(e&&e.code==='not_granted'){$('#capture').classList.add('nomic');toast('Microphone is turned off, so type the phrase instead.');}});
+});
+$('#clear').addEventListener('click',()=>{ta.value='';finalBuf='';$('#result').replaceChildren();setMicUI();ta.focus();});
+ta.addEventListener('input',()=>{finalBuf=ta.value;setMicUI();});
+
+/* ---------- practice ---------- */
+function startPractice(target,btn,fb){
+  if(!dict)return;
+  if(dstate==='listening'){dict.stop().catch(()=>{});return;}
+  mode='practice';practice={target,btn,fb,buf:''};fb.textContent='';fb.style.background='';btn.textContent='⏹ Stop';
+  dict.start().catch(()=>{practice=null;btn.textContent='🎤 Say it';fb.textContent='Could not start the microphone.';});
+}
+function finishPractice(){
+  const p=practice;practice=null;mode=null;if(!p)return;
+  p.btn.textContent='🎤 Say it';
+  const said=norm(p.buf).split(' ').filter(Boolean),want=norm(p.target).split(' ').filter(Boolean);
+  if(!said.length){p.fb.textContent="I didn't catch anything. Try again a bit closer to the mic.";p.fb.style.background='var(--warnbg)';p.fb.style.color='var(--warn)';return;}
+  const miss=want.filter(w=>!said.includes(w));const pct=want.length?Math.round(100*(want.length-miss.length)/want.length):0;
+  let msg,good=pct>=60;
+  if(pct>=85)msg='¡Perfecto! That sounded right. ('+pct+'%)';
+  else if(pct>=60)msg='Nice, very close! ('+pct+'%) Try again for: '+miss.join(', ');
+  else msg='Good try, you are speaking Spanish! Listen once more, then try again. Heard: “'+p.buf+'”';
+  p.fb.textContent=msg;p.fb.style.background=good?'var(--goodbg)':'var(--soft)';p.fb.style.color=good?'var(--good)':'var(--ink)';
+}
+
+/* ---------- analysis ---------- */
+function findByKey(k){for(const p of phrases.values()){if(p.norm===k||arr(p.aliases).includes(k))return p;}return null;}
+async function explain(){
+  const text=ta.value.trim();if(!text||!sample)return;
+  const k=norm(text),old=findByKey(k);
+  if(old){old.count=(old.count||1)+1;old.last=Date.now();persist(old);refresh();showResult(old,{heardBefore:true});return;}
+  const res=$('#result');res.replaceChildren(h('div',{class:'spin'},'Listening closely… working out what was said ✨'));
+  $('#explain').disabled=true;
+  let a;
+  try{a=await callTutor(text);}
+  catch(e){res.replaceChildren(h('div',{class:'err'},e&&e.code==='network'?'Could not reach the tutor. Check your connection and try again.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a moment and try again.':'Something went wrong while explaining that. Please try again.'));$('#explain').disabled=false;return;}
+  $('#explain').disabled=false;
+  if(!a||typeof a!=='object'){res.replaceChildren(h('div',{class:'err'},'I could not make sense of that one. Try again?'));return;}
+  const es=str(a.spanish).trim()||text,k2=norm(es);
+  const dup=findByKey(k2);
+  if(dup){dup.aliases=[...new Set([...arr(dup.aliases),k])];dup.count=(dup.count||1)+1;dup.last=Date.now();persist(dup);refresh();showResult(dup,{heardBefore:true});return;}
+  const pat=a.pattern&&typeof a.pattern==='object'?a.pattern:{};
+  const pname=str(pat.name).trim();
+  const e={id:hash(k2),es,norm:k2,aliases:k2===k?[]:[k],heardAs:text,en:str(a.english),literal:str(a.literal),register:str(a.register),
+    breakdown:arr(a.breakdown).map(b=>({es:str(b&&b.es),role:str(b&&b.role),en:str(b&&b.en)})),
+    pattern:pname,patternNorm:norm(pname),formula:str(pat.formula),explain:str(pat.explain),
+    examples:arr(pat.examples).map(x=>({es:str(x&&x.es),en:str(x&&x.en)})),
+    vocab:arr(a.vocab).map(v=>({es:str(v&&v.es),en:str(v&&v.en)})),
+    when:str(a.when_to_use),replies:arr(a.replies).map(r=>({es:str(r&&r.es),en:str(r&&r.en),why:str(r&&r.why)})),
+    tip:str(a.tip),unsure:!!a.unsure,count:1,first:Date.now(),last:Date.now()};
+  const same=e.patternNorm?[...phrases.values()].filter(p=>p.patternNorm===e.patternNorm):[];
+  phrases.set(e.id,e);persist(e);refresh();
+  showResult(e,{isNew:true,sameIn:same});
+}
+$('#explain').addEventListener('click',()=>{$('#explain').classList.remove('nudge');explain();});
+
+/* ---------- result card ---------- */
+function speak(text,rate){if(!tts)return;tts.speak(text,{language:'es',rate:rate||1}).catch(()=>{});}
+function spkBtns(text){return [h('button',{class:'spk',onclick:()=>speak(text,1),'aria-label':'Hear it'},'🔊 Hear'),h('button',{class:'spk',onclick:()=>speak(text,.75),'aria-label':'Hear it slowly'},'🐢 Slow')];}
+function showResult(p,o){
+  const res=$('#result');res.replaceChildren();
+  if(o.heardBefore)res.append(h('div',{class:'banner b-good'},'🔁 You have heard this one before. It is now '+(p.count||1)+' times, first on '+new Date(p.first||Date.now()).toLocaleDateString()+'. It is sticking!'));
+  else if(o.isNew)res.append(h('div',{class:'banner b-info'},'✨ New phrase added to your collection.'));
+  if(o.sameIn&&o.sameIn.length)res.append(h('div',{class:'banner b-warn'},'🧩 Pattern spotted: “'+p.pattern+'”. You have met it in '+o.sameIn.length+' other phrase'+(o.sameIn.length>1?'s':'')+': '+o.sameIn.slice(0,3).map(x=>x.es).join(' · ')+'.'));
+  if(p.unsure)res.append(h('div',{class:'banner b-warn'},'🤔 The mic text was a bit garbled, so this is my best guess at what was said. Heard: “'+(p.heardAs||'')+'”.'));
+  const card=h('div',{class:'card'});
+  card.append(h('div',{class:'spanish'},p.es),h('div',{class:'english'},p.en),p.literal?h('div',{class:'literal'},'Word for word: '+p.literal):null,h('div',{style:'margin-top:10px'},spkBtns(p.es)),p.register?h('div',{class:'literal',style:'margin-top:8px'},'Tone: '+p.register):null);
+  if(arr(p.breakdown).length)card.append(h('div',{class:'sec'},h('h3',null,'How it is built'),h('div',{class:'chunks'},p.breakdown.map((b,i)=>h('div',{class:'chunk','data-c':String(i%5)},h('b',null,b.es),h('div',{class:'role'},b.role),h('div',{class:'gl'},b.en))))));
+  if(p.pattern)card.append(h('div',{class:'sec'},h('h3',null,'The pattern to remember'),h('div',{class:'pat'},h('div',{class:'name'},p.pattern),p.formula?h('div',{class:'formula'},p.formula):null,p.explain?h('div',null,p.explain):null,arr(p.examples).map(x=>h('div',{class:'ex'},x.es,' ',h('span',null,'· '+x.en))))));
+  if(arr(p.vocab).length)card.append(h('div',{class:'sec'},h('h3',null,'Words worth keeping'),h('div',{class:'vocab'},p.vocab.map(v=>h('span',null,v.es+' = '+v.en)))));
+  if(p.when)card.append(h('div',{class:'sec'},h('h3',null,'When you will hear it'),h('div',null,p.when)));
+  if(arr(p.replies).length){const sec=h('div',{class:'sec'},h('h3',null,'What you can say back'));
+    p.replies.forEach(r=>{const fb=h('div',{class:'fb'}),pb=h('button',{class:'spk',onclick:()=>startPractice(r.es,pb,fb)},'🎤 Say it');
+      sec.append(h('div',{class:'reply'},h('div',{class:'es'},r.es),h('div',{class:'en'},r.en),r.why?h('div',{class:'why'},r.why):null,h('div',{style:'margin-top:8px'},spkBtns(r.es),dict?pb:null),dict?fb:null));});
+    card.append(sec);}
+  if(p.tip)card.append(h('div',{class:'tip'},'💬 '+p.tip));
+  const rm=h('button',{class:'small'},'Remove this phrase');let armed=false;
+  rm.addEventListener('click',()=>{if(!armed){armed=true;rm.textContent='Tap again to remove it for good';return;}phrases.delete(p.id);unpersist(p.id);refresh();$('#result').replaceChildren();toast('Removed.');});
+  card.append(rm);
+  res.append(card);
+  if(o.isNew||o.heardBefore)card.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+setMicUI();
+init();
+})();
+</script>
+</body>
+</html>
