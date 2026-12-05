@@ -465,7 +465,13 @@ function stats() { return { words: LEX.size, verbs: VINF.size, forms: VIDX.size,
 
 const lessons = () => PATS.filter(p => p.id !== "fallback" && p.id !== "interjection" && p.id !== "qword").map(p => ({ id: p.id, name: p.name, formula: p.formula, idea: p.idea, steps: p.steps || [], watch: p.watch || "", drill: p.drill || null, when: p.when, tip: p.tip, examples: (p.examples || []).map(x => ({ es: x[0], en: x[1] })), replies: rep(p.replies) }));
 const phrasebook = () => D.phrasebook.map(e => ({ es: e[1], en: e[2], note: e[3], co: /Colombia|parce|chévere|tinto/i.test(e[1] + " " + e[2] + " " + e[3]), replies: rep(e[4]) }));
-const Tutor = { analyze, analyzeSync, addWord, loadCustom, custom, norm: P, stats, lessons, phrasebook, conjugation: inf => VCONJ.get(inf) || null };
+const vocab = () => {
+  const out = [];
+  LEX.forEach(e => { if (!["noun", "adjective", "adverb", "greeting", "slang"].includes(e.pos) || e.es.split(" ").length > 3) return; out.push({ es: e.es, en: e.en, pos: e.pos, g: e.g || "", co: !!e.co }); });
+  VINF.forEach(v => out.push({ es: v.inf, en: "to " + v.en.base, pos: "verb", g: "", co: false }));
+  return out;
+};
+const Tutor = { vocab, analyze, analyzeSync, addWord, loadCustom, custom, norm: P, stats, lessons, phrasebook, conjugation: inf => VCONJ.get(inf) || null };
 root.Tutor = Tutor;
 if (typeof module !== "undefined" && module.exports) module.exports = Tutor;
 })(typeof window !== "undefined" ? window : globalThis);

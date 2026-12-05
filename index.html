@@ -180,6 +180,7 @@ details.les .body{padding:4px 14px 14px}
 .teach input,.drill input,.search,textarea{font-size:16px}
 body{padding-bottom:env(safe-area-inset-bottom)}
 @media (max-width:640px){
+  nav button{padding:8px 2px}
   .wrap{padding:14px 14px calc(104px + env(safe-area-inset-bottom))}
   header h1{font-size:30px}
   nav{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:18px 18px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(60,40,20,.12);z-index:10}
@@ -219,11 +220,13 @@ footer{margin-top:40px;text-align:center;color:var(--mute);font-size:13px}
     <div class="stat"><b id="sTimes">0</b><small>total listens</small></div>
     <div class="stat"><b id="sCo">0</b><small>Colombian phrases</small></div>
   </div>
+  <div id="xpbar"></div>
   <nav role="tablist">
     <button role="tab" aria-selected="true" data-v="listen">Listen</button>
-    <button role="tab" aria-selected="false" data-v="phrases">My phrases</button>
+    <button role="tab" aria-selected="false" data-v="phrases">Phrases</button>
     <button role="tab" aria-selected="false" data-v="patterns">Patterns</button>
-    <button role="tab" aria-selected="false" data-v="explore">Explore</button>
+    <button role="tab" aria-selected="false" data-v="play">🎮 Play</button>
+    <button role="tab" aria-selected="false" data-v="explore">Learn</button>
   </nav>
 </header>
 
@@ -248,6 +251,8 @@ footer{margin-top:40px;text-align:center;color:var(--mute);font-size:13px}
 </section>
 
 <section id="v-patterns" class="hidden"><div id="patlist"></div></section>
+
+<section id="v-play" class="hidden"></section>
 
 <section id="v-explore" class="hidden">
   <div class="seg" role="tablist"><button role="tab" data-x="les" aria-selected="true">Grammar lessons</button><button role="tab" data-x="pb" aria-selected="false">Phrasebook</button></div>
@@ -314,7 +319,7 @@ function spk(text){return [h('button',{class:'spk say',onclick:()=>speak(text,1)
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.v)));
 function showView(v){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
-  ['listen','phrases','patterns','explore'].forEach(n=>$('#v-'+n).classList.toggle('hidden',n!==v));
+  ['listen','phrases','patterns','play','explore'].forEach(n=>$('#v-'+n).classList.toggle('hidden',n!==v));window.dispatchEvent(new CustomEvent('hablemos-view',{detail:v}));
   if(v==='phrases')renderPhrases();if(v==='patterns')renderPatterns();if(v==='explore')renderExplore();
 }
 function openPhrase(p){showView('listen');showResult(live(p),{});window.scrollTo({top:$('#result').offsetTop-80,behavior:'smooth'});}
@@ -400,7 +405,7 @@ function startPractice(target,btn,fb){
   dict.start().catch(()=>{practice=null;btn.textContent='🎤 Say it';fb.textContent='Could not start the microphone.';});
 }
 function judge(fb,r){
-  const good=r.pct>=60;
+  const good=r.pct>=60;if(r.pct>=85)award(2);
   if(!norm(r.heard)){fb.textContent="I didn't catch anything. Try again a bit closer to the mic.";fb.style.background='var(--warnbg)';fb.style.color='var(--warn)';return;}
   fb.textContent=r.pct>=85?'¡Perfecto! That sounded right. ('+r.pct+'%)':r.pct>=60?'Nice, very close! ('+r.pct+'%) Try again for: '+r.miss.join(', '):'Good try, you are speaking Spanish! Listen once more, then try again. Heard: “'+r.heard+'”';
   fb.style.background=good?'var(--goodbg)':'var(--soft)';fb.style.color=good?'var(--good)':'var(--ink)';
@@ -426,7 +431,7 @@ function live(p){
 async function explain(){
   const text=ta.value.trim();if(!text||!tutorOk)return;
   const k=norm(text),old=findByKey(k);
-  if(old&&!(old.breakdown||[]).some(b=>b.unknown)){old.count=(old.count||1)+1;old.last=Date.now();persist();refresh();showResult(live(old),{heardBefore:true});return;}
+  if(old&&!(old.breakdown||[]).some(b=>b.unknown)){old.count=(old.count||1)+1;old.last=Date.now();persist();refresh();award(2);showResult(live(old),{heardBefore:true});return;}
   const res=$('#result');res.replaceChildren(h('div',{class:'spin'},'Working out what was said ✨'));
   $('#explain').disabled=true;
   let a;
@@ -436,7 +441,7 @@ async function explain(){
   if(dup){const e=entryFrom(a,text,k,dup);e.aliases=[...new Set([...(dup.aliases||[]),k,k2].filter(x=>x!==e.norm))];e.count=(dup.count||1)+1;phrases.set(e.id,e);persist();refresh();showResult(e,{heardBefore:true});return;}
   const e=entryFrom(a,text,k,null);
   const same=e.patternNorm&&e.pattern!=='Everyday phrase'&&e.pattern!=='Building blocks'?[...phrases.values()].filter(p=>p.patternNorm===e.patternNorm):[];
-  phrases.set(e.id,e);persist();refresh();
+  phrases.set(e.id,e);persist();refresh();award(5,'new phrase');
   showResult(e,{isNew:true,sameIn:same});
 }
 async function teachWord(entry,word,meaning){
@@ -457,7 +462,7 @@ function drillBox(d){
   const check=()=>{
     const v=inp.value.trim();if(!v){fb.textContent='Type your answer first, or tap “Show answer”.';fb.style.background='var(--soft)';fb.style.color='var(--ink)';return;}
     const r=compare(v,d.a);
-    if(norm(v)===norm(d.a)){fb.textContent='¡Exacto! '+d.a;fb.style.background='var(--goodbg)';fb.style.color='var(--good)';}
+    if(norm(v)===norm(d.a)){if(!fb.dataset.paid){fb.dataset.paid='1';award(4,'exercise');}fb.textContent='¡Exacto! '+d.a;fb.style.background='var(--goodbg)';fb.style.color='var(--good)';}
     else if(r.pct>=60){fb.textContent='Very close! One way to say it: '+d.a;fb.style.background='var(--goodbg)';fb.style.color='var(--good)';}
     else{fb.textContent='Not quite. One way to say it: '+d.a;fb.style.background='var(--soft)';fb.style.color='var(--ink)';}
   };
@@ -519,6 +524,7 @@ function showResult(p,o){
   else if(p.pattern&&p.explain&&!p.phrase)card.append(h('div',{class:'sec'},h('h3',null,'The pattern to remember'),h('div',{class:'lesson'},h('div',{class:'name'},p.pattern),p.formula?h('div',{class:'formula'},p.formula):null,h('p',{style:'margin-top:8px'},p.explain),arr(p.examples).map(x=>h('div',{class:'ex'},h('div',{class:'t'},h('div',{class:'es'},x.es),h('div',{class:'en'},x.en)))))));
   if(p.conj)card.append(h('div',{class:'sec'},h('h3',null,'The verb, all its forms'),conjBox(p.conj)));
   if(arr(p.notes).length)card.append(h('div',{class:'sec notes'},h('h3',null,'🇨🇴 Good to know'),p.notes.map(n=>h('div',{class:'n'},h('b',null,n.title+': '),n.text))));
+  { const tries=[];const nw=String(p.es).split(/\s+/).length;if(nw>=3&&nw<=9)tries.push(h('button',{class:'btn',onclick:()=>window.Hablemos.play&&window.Hablemos.play('builder',{phrase:{es:p.es,en:p.en,name:p.lesson&&p.lesson.name,idea:p.lesson&&p.lesson.idea,formula:p.formula,watch:p.lesson&&p.lesson.watch}})},'🧩 Build this phrase'));if(arr(p.vocab).length>=2)tries.push(h('button',{class:'btn',onclick:()=>window.Hablemos.play&&window.Hablemos.play('drop',{vocab:p.vocab})},'🎯 Say these words'));if(arr(p.vocab).length>=4)tries.push(h('button',{class:'btn',onclick:()=>window.Hablemos.play&&window.Hablemos.play('match',{vocab:p.vocab})},'🃏 Match them'));if(tries.length)card.append(h('div',{class:'sec'},h('h3',null,'Now you try'),h('div',{class:'nowtry'},tries))); }
   if(arr(p.vocab).length)card.append(h('div',{class:'sec'},h('h3',null,'Words worth keeping'),h('div',{class:'vocab'},p.vocab.map(v=>h('span',null,v.es+' = '+v.en)))));
   if(p.when)card.append(h('div',{class:'sec'},h('h3',null,'When you will hear it'),h('div',null,p.when)));
   if(arr(p.replies).length){const sec=h('div',{class:'sec'},h('h3',null,'What you can say back'));
@@ -532,6 +538,9 @@ function showResult(p,o){
   res.append(card);
   if(o.isNew||o.heardBefore)card.scrollIntoView({behavior:'smooth',block:'start'});
 }
+
+window.Hablemos={h,norm,speak,toast,getLang,showView,phrasesList:()=>[...phrases.values()]};
+const award=(x,w)=>{if(window.Hablemos.award)window.Hablemos.award(x,w);};
 
 /* ---------- start ---------- */
 function init(){
@@ -554,5 +563,6 @@ init();
 })();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<script src="games.js"></script>
 </body>
 </html>
