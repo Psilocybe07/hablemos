@@ -75,7 +75,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
     <div class="mstate" id="mstate" aria-live="polite">Tap the mic while your fiancé speaks Spanish</div>
     <textarea id="ta" placeholder="What you heard appears here. You can also type it, and fix anything the mic got wrong." aria-label="Spanish phrase"></textarea>
     <div class="row"><button class="btn primary" id="explain">Explain it</button><button class="btn" id="clear">Clear</button></div>
-    <div class="note">Voice capture can mishear Spanish. Check the words, fix any slips, then tap Explain it.</div>
+    <div class="note">Check the words, fix any slips, then tap Explain it. Phrases are explained right here in your browser; only the English translation of the whole phrase is looked up online.</div>
   </div>
   <div id="result"></div>
 </section>
@@ -137,6 +137,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .reply .why{font-size:13px;color:var(--mute);margin-top:2px}
 .reply .fb{margin-top:8px;font-size:14px;border-radius:8px;padding:6px 10px}
 .reply .fb:empty{display:none}
+.teach{display:flex;gap:4px;margin-top:6px}.teach input{width:130px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}.chunk .spk{margin-top:6px}
 .tip{background:var(--goodbg);color:var(--good);border-radius:14px;padding:12px 14px;margin-top:20px}
 .spin{text-align:center;color:var(--mute);padding:28px}
 .err{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin-top:16px}
@@ -144,11 +145,10 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw}
 </style>
 
+<script src="tutor.js"></script>
 <script>
 (function(){
 "use strict";
-/* >>> After deploying the worker (see README), paste its URL here <<< */
-const WORKER_URL="";
 const $=s=>document.querySelector(s);
 function h(tag,props,...kids){const e=document.createElement(tag);if(props)for(const[k,v]of Object.entries(props)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();}
@@ -187,22 +187,13 @@ function makeTTS(){
   if(!('speechSynthesis' in window))return null;
   return{speak(text,o){return new Promise((res,rej)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='es-ES';u.rate=(o&&o.rate)||1;const v=speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;u.onend=res;u.onerror=rej;speechSynthesis.speak(u);});}};
 }
-async function callTutor(text){
-  const known=[...new Set([...phrases.values()].map(p=>p.pattern).filter(Boolean))].slice(0,60);
-  let r;
-  try{r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,known})});}
-  catch(e){throw{code:'network'};}
-  if(r.status===429)throw{code:'rate_limited'};
-  if(!r.ok)throw{code:'server'};
-  return r.json();
-}
-
 async function init(){
   dict=makeDictation();tts=makeTTS();
-  if(WORKER_URL)sample={json:()=>null};
+  sample=!!window.Tutor;
+  try{window.Tutor&&Tutor.loadCustom(JSON.parse(localStorage.getItem('hablemos.dict')||'{}'));}catch(e){}
   if(tts)document.body.classList.remove('no-tts');
   if(!dict)$('#capture').classList.add('nomic');
-  if(!sample){$('#explain').disabled=true;toast('Setup needed: add your worker URL (see README).');}
+  if(!sample){$('#explain').disabled=true;toast('The tutor file did not load. Make sure tutor.js is next to index.html.');}
   if(dict)wireDictation();
   window.addEventListener('mic-denied',()=>{$('#capture').classList.add('nomic');toast('Microphone is blocked. Allow it in your browser settings, or type the phrase.');});
   lsLoad().forEach(v=>{if(v&&v.id)phrases.set(v.id,v);});
@@ -272,32 +263,34 @@ function finishPractice(){
 
 /* ---------- analysis ---------- */
 function findByKey(k){for(const p of phrases.values()){if(p.norm===k||arr(p.aliases).includes(k))return p;}return null;}
+function entryFrom(a,text,k,old){
+  const k2=norm(a.es);
+  const e=Object.assign({},a,{id:old?old.id:hash(k2),norm:k2,aliases:old?old.aliases:(k2===k?[]:[k]),heardAs:text,patternNorm:norm(a.pattern),count:old?old.count:1,first:old?old.first:Date.now(),last:Date.now()});
+  return e;
+}
 async function explain(){
   const text=ta.value.trim();if(!text||!sample)return;
   const k=norm(text),old=findByKey(k);
-  if(old){old.count=(old.count||1)+1;old.last=Date.now();persist(old);refresh();showResult(old,{heardBefore:true});return;}
-  const res=$('#result');res.replaceChildren(h('div',{class:'spin'},'Listening closely… working out what was said ✨'));
+  if(old&&!(old.breakdown||[]).some(b=>b.unknown)){old.count=(old.count||1)+1;old.last=Date.now();persist(old);refresh();showResult(old,{heardBefore:true});return;}
+  const res=$('#result');res.replaceChildren(h('div',{class:'spin'},'Working out what was said ✨'));
   $('#explain').disabled=true;
   let a;
-  try{a=await callTutor(text);}
-  catch(e){res.replaceChildren(h('div',{class:'err'},e&&e.code==='network'?'Could not reach the tutor. Check your connection and try again.':e&&e.code==='rate_limited'?'Too many requests just now. Wait a moment and try again.':'Something went wrong while explaining that. Please try again.'));$('#explain').disabled=false;return;}
+  try{a=await Tutor.analyze(text);}catch(e){res.replaceChildren(h('div',{class:'err'},'Something went wrong while explaining that. Please try again.'));$('#explain').disabled=false;return;}
   $('#explain').disabled=false;
-  if(!a||typeof a!=='object'){res.replaceChildren(h('div',{class:'err'},'I could not make sense of that one. Try again?'));return;}
-  const es=str(a.spanish).trim()||text,k2=norm(es);
-  const dup=findByKey(k2);
-  if(dup){dup.aliases=[...new Set([...arr(dup.aliases),k])];dup.count=(dup.count||1)+1;dup.last=Date.now();persist(dup);refresh();showResult(dup,{heardBefore:true});return;}
-  const pat=a.pattern&&typeof a.pattern==='object'?a.pattern:{};
-  const pname=str(pat.name).trim();
-  const e={id:hash(k2),es,norm:k2,aliases:k2===k?[]:[k],heardAs:text,en:str(a.english),literal:str(a.literal),register:str(a.register),
-    breakdown:arr(a.breakdown).map(b=>({es:str(b&&b.es),role:str(b&&b.role),en:str(b&&b.en)})),
-    pattern:pname,patternNorm:norm(pname),formula:str(pat.formula),explain:str(pat.explain),
-    examples:arr(pat.examples).map(x=>({es:str(x&&x.es),en:str(x&&x.en)})),
-    vocab:arr(a.vocab).map(v=>({es:str(v&&v.es),en:str(v&&v.en)})),
-    when:str(a.when_to_use),replies:arr(a.replies).map(r=>({es:str(r&&r.es),en:str(r&&r.en),why:str(r&&r.why)})),
-    tip:str(a.tip),unsure:!!a.unsure,count:1,first:Date.now(),last:Date.now()};
-  const same=e.patternNorm?[...phrases.values()].filter(p=>p.patternNorm===e.patternNorm):[];
+  const k2=norm(a.es),dup=old||findByKey(k2);
+  if(dup){const e=entryFrom(a,text,k,dup);e.aliases=[...new Set([...(dup.aliases||[]),k,k2].filter(x=>x!==e.norm))];e.count=(dup.count||1)+1;phrases.set(e.id,e);persist(e);refresh();showResult(e,{heardBefore:true});return;}
+  const e=entryFrom(a,text,k,null);
+  const same=e.patternNorm&&e.pattern!=='Everyday phrase'&&e.pattern!=='Building blocks'?[...phrases.values()].filter(p=>p.patternNorm===e.patternNorm):[];
   phrases.set(e.id,e);persist(e);refresh();
   showResult(e,{isNew:true,sameIn:same});
+}
+async function teachWord(entry,word,meaning){
+  Tutor.addWord(word,meaning);
+  try{const d=JSON.parse(localStorage.getItem('hablemos.dict')||'{}');d[word.toLowerCase()]=meaning;localStorage.setItem('hablemos.dict',JSON.stringify(d));}catch(e){}
+  const text=entry.heardAs||entry.es;
+  const a=await Tutor.analyze(text);
+  const e=entryFrom(a,text,norm(text),entry);e.aliases=[...new Set([...(entry.aliases||[]),norm(text)].filter(x=>x!==e.norm))];
+  phrases.set(e.id,e);persist(e);refresh();showResult(e,{});toast('Learned “'+word+'”. I will remember it.');
 }
 $('#explain').addEventListener('click',()=>{$('#explain').classList.remove('nudge');explain();});
 
@@ -309,11 +302,11 @@ function showResult(p,o){
   if(o.heardBefore)res.append(h('div',{class:'banner b-good'},'🔁 You have heard this one before. It is now '+(p.count||1)+' times, first on '+new Date(p.first||Date.now()).toLocaleDateString()+'. It is sticking!'));
   else if(o.isNew)res.append(h('div',{class:'banner b-info'},'✨ New phrase added to your collection.'));
   if(o.sameIn&&o.sameIn.length)res.append(h('div',{class:'banner b-warn'},'🧩 Pattern spotted: “'+p.pattern+'”. You have met it in '+o.sameIn.length+' other phrase'+(o.sameIn.length>1?'s':'')+': '+o.sameIn.slice(0,3).map(x=>x.es).join(' · ')+'.'));
-  if(p.unsure)res.append(h('div',{class:'banner b-warn'},'🤔 The mic text was a bit garbled, so this is my best guess at what was said. Heard: “'+(p.heardAs||'')+'”.'));
+  if((p.breakdown||[]).some(b=>b.unknown))res.append(h('div',{class:'banner b-warn'},'🤔 I do not know every word here yet. Tap “teach me” on a highlighted word and I will remember it for next time.'));
   const card=h('div',{class:'card'});
-  card.append(h('div',{class:'spanish'},p.es),h('div',{class:'english'},p.en),p.literal?h('div',{class:'literal'},'Word for word: '+p.literal):null,h('div',{style:'margin-top:10px'},spkBtns(p.es)),p.register?h('div',{class:'literal',style:'margin-top:8px'},'Tone: '+p.register):null);
-  if(arr(p.breakdown).length)card.append(h('div',{class:'sec'},h('h3',null,'How it is built'),h('div',{class:'chunks'},p.breakdown.map((b,i)=>h('div',{class:'chunk','data-c':String(i%5)},h('b',null,b.es),h('div',{class:'role'},b.role),h('div',{class:'gl'},b.en))))));
-  if(p.pattern)card.append(h('div',{class:'sec'},h('h3',null,'The pattern to remember'),h('div',{class:'pat'},h('div',{class:'name'},p.pattern),p.formula?h('div',{class:'formula'},p.formula):null,p.explain?h('div',null,p.explain):null,arr(p.examples).map(x=>h('div',{class:'ex'},x.es,' ',h('span',null,'· '+x.en))))));
+  card.append(h('div',{class:'spanish'},p.es),h('div',{class:'english'},p.en),p.enSource==='online'?h('div',{class:'literal'},'Translated by the free MyMemory service, so small slips are possible.'):p.enSource==='wordbyword'?h('div',{class:'literal'},'No internet translation right now, so this is a word-by-word reading.'):null,p.literal?h('div',{class:'literal'},'Word for word: '+p.literal):null,h('div',{style:'margin-top:10px'},spkBtns(p.es)),p.register?h('div',{class:'literal',style:'margin-top:8px'},'Tone: '+p.register):null);
+  if(arr(p.breakdown).length)card.append(h('div',{class:'sec'},h('h3',null,'How it is built'),h('div',{class:'chunks'},p.breakdown.map((b,i)=>{const c=h('div',{class:'chunk','data-c':String(i%5)},h('b',null,b.es),h('div',{class:'role'},b.role),h('div',{class:'gl'},b.en));if(b.unknown){const f=h('form',{class:'teach'},h('input',{type:'text',placeholder:'meaning in English','aria-label':'Meaning of '+b.es}),h('button',{class:'spk',type:'submit'},'Save'));f.classList.add('hidden');const t=h('button',{class:'spk',type:'button',onclick:()=>{t.classList.add('hidden');f.classList.remove('hidden');f.querySelector('input').focus();}},'✏ teach me');f.addEventListener('submit',ev=>{ev.preventDefault();const m=f.querySelector('input').value.trim();if(m)teachWord(p,b.es,m);});c.append(t,f);}return c;}))));
+  if(p.pattern)card.append(h('div',{class:'sec'},h('h3',null,'The pattern to remember'),h('div',{class:'pat'},h('div',{class:'name'},p.pattern),arr(p.also).length?h('div',{class:'literal'},'Also in this phrase: '+p.also.join(' · ')):null,p.formula?h('div',{class:'formula'},p.formula):null,p.explain?h('div',null,p.explain):null,arr(p.examples).map(x=>h('div',{class:'ex'},x.es,' ',h('span',null,'· '+x.en))))));
   if(arr(p.vocab).length)card.append(h('div',{class:'sec'},h('h3',null,'Words worth keeping'),h('div',{class:'vocab'},p.vocab.map(v=>h('span',null,v.es+' = '+v.en)))));
   if(p.when)card.append(h('div',{class:'sec'},h('h3',null,'When you will hear it'),h('div',null,p.when)));
   if(arr(p.replies).length){const sec=h('div',{class:'sec'},h('h3',null,'What you can say back'));
