@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hablemos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <meta name="theme-color" content="#c4472f">
 <title>Hablemos – Spanish, one phrase at a time</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap">
@@ -167,6 +173,25 @@ details.les .body{padding:4px 14px 14px}
 .seg{display:flex;gap:6px;margin-bottom:12px}
 .seg button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px;font-weight:600;color:var(--mute)}
 .seg button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* mobile first: big touch targets, bottom tab bar, safe areas */
+.spk,.chip,.tabs button,.btn,.seg button{min-height:42px}
+.spk{padding:8px 14px}.tabs button{padding:6px 13px}
+.teach input,.drill input,.search,textarea{font-size:16px}
+body{padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:640px){
+  .wrap{padding:14px 14px calc(104px + env(safe-area-inset-bottom))}
+  header h1{font-size:30px}
+  nav{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:18px 18px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(60,40,20,.12);z-index:10}
+  nav button{min-height:48px;font-size:13px;border-radius:12px}
+  nav button[aria-selected=true]{background:var(--soft);box-shadow:none;color:var(--accent)}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .spanish{font-size:27px}
+  .stats{gap:6px}.stat{padding:8px}.stat b{font-size:21px}.stat small{font-size:11px}
+  .mic{width:112px;height:112px}
+  .ex{flex-wrap:wrap}
+}
+
 footer{margin-top:40px;text-align:center;color:var(--mute);font-size:13px}
 </style>
 </head>
@@ -527,6 +552,7 @@ function init(){
 }
 init();
 })();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>

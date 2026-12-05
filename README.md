@@ -7,12 +7,13 @@ No server, no AI, no API key, no credits. It is plain files that GitHub Pages ca
 - `index.html` the app (put all files in the same folder)
 - `tutor.js` the engine: reads a phrase, conjugates verbs, finds the grammar pattern
 - `patterns.js` the grammar lessons (idea, steps, watch-outs, examples, drills)
+- `manifest.webmanifest`, `icon.svg`, `sw.js` make it installable on a phone and usable offline
 - `data.js` words, verbs, Colombian slang and expressions, everyday phrasebook
 
 ## Put it online (GitHub Pages)
 1. Commit and push these files to the repo.
 2. On GitHub: Settings → Pages → Deploy from a branch → `main` / root.
-3. Open the link GitHub shows. On a phone, use "Add to Home Screen".
+3. Open the link GitHub shows. On a phone, use "Add to Home Screen" (Share menu on iPhone, ⋮ menu on Android) and it opens like an app, even offline.
 
 If the repo still has a `worker` folder from an earlier version, delete it. It is not used.
 

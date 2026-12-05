@@ -1,0 +1,1 @@
+{"name":"Hablemos","short_name":"Hablemos","description":"Hear Spanish, understand it, say it back.","start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#fbf6ee","theme_color":"#c4472f","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
